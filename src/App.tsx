@@ -122,14 +122,16 @@ export default function App() {
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null)
   const [detailLocation, setDetailLocation] = useState<LocationItem | null>(null)
 
-  // Trạng thái chỉ đường trực tiếp trên bản đồ
+  // Trạng thái chỉ đường trực tiếp trên bản đồ (có xe ô tô 3D chạy theo tuyến)
   const [isRouteOpen, setIsRouteOpen] = useState(false)
   const [routeOrigin, setRouteOrigin] = useState<RoutePoint | null>(null)
   const [routeDestination, setRouteDestination] = useState<RoutePoint | null>(null)
   const [travelMode, setTravelMode] = useState<TravelMode>('driving')
   const [pickOriginMode, setPickOriginMode] = useState(false)
+  const [routeFollowCar, setRouteFollowCar] = useState(false)
   const [isLocatingOrigin, setIsLocatingOrigin] = useState(false)
   const [routeRetryNonce, setRouteRetryNonce] = useState(0)
+  const [routeReplayNonce, setRouteReplayNonce] = useState(0)
   const [routeFetchState, setRouteFetchState] = useState<{
     key: string
     route: RouteResult | null
@@ -303,22 +305,20 @@ export default function App() {
     })
   }, [favoriteIdsList.length, showToast])
 
-  // Mở chế độ chỉ đường tới 1 di tích cụ thể
+  // Mở chế độ chỉ đường tới 1 di tích cụ thể -> tự động đóng bảng thông tin trượt
   const handleStartRouteToLocation = useCallback((location: LocationItem) => {
     setIsListOpen(false)
     setPickOriginMode(false)
+    setRouteFollowCar(false)
     setRouteDestination(locationToRoutePoint(location))
-    if (window.innerWidth < 768) {
-      setSelectedLocationId(null)
-    } else {
-      setSelectedLocationId(location.id)
-    }
+    setSelectedLocationId(null)
     setIsRouteOpen(true)
   }, [])
 
   const handleCloseRoute = useCallback(() => {
     setIsRouteOpen(false)
     setPickOriginMode(false)
+    setRouteFollowCar(false)
     setRouteOrigin(null)
     setRouteFetchState(null)
   }, [])
@@ -327,6 +327,7 @@ export default function App() {
     setIsRouteOpen((prev) => {
       if (prev) {
         setPickOriginMode(false)
+        setRouteFollowCar(false)
         setRouteOrigin(null)
         setRouteFetchState(null)
         return false
@@ -335,6 +336,7 @@ export default function App() {
       if (!routeDestination && selectedLocation) {
         setRouteDestination(locationToRoutePoint(selectedLocation))
       }
+      setSelectedLocationId(null)
       return true
     })
   }, [routeDestination, selectedLocation])
@@ -495,7 +497,7 @@ export default function App() {
   }, [filteredLocations, currentFilteredIndex])
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-slate-100">
+    <main className="relative h-[100dvh] w-screen overflow-hidden bg-slate-100">
       {/* Bản đồ nền tương tác tràn màn hình */}
       <MapView
         ref={mapViewRef}
@@ -506,6 +508,8 @@ export default function App() {
         activeRoute={isEditMode ? null : activeRoute}
         routeOrigin={isEditMode ? null : routeOrigin}
         pickOriginMode={!isEditMode && pickOriginMode}
+        routeFollowCar={!isEditMode && routeFollowCar}
+        routeReplayNonce={routeReplayNonce}
         onSelectLocation={handleSelectFromMap}
         onUpdateCoordinate={isEditMode ? handleUpdateCoordinate : undefined}
         onPickRouteOrigin={handlePickRouteOrigin}
@@ -566,6 +570,7 @@ export default function App() {
             isRouting={isRouting}
             routeError={routeError}
             activeRoute={activeRoute}
+            followCar={routeFollowCar}
             onClose={handleCloseRoute}
             onSelectOriginLocation={(loc) => {
               setPickOriginMode(false)
@@ -573,13 +578,21 @@ export default function App() {
             }}
             onSelectDestinationLocation={(loc) => {
               setRouteDestination(locationToRoutePoint(loc))
-              setSelectedLocationId(loc.id)
             }}
             onUseCurrentLocation={handleUseCurrentLocationAsOrigin}
             onTogglePickOriginMode={() => setPickOriginMode((prev) => !prev)}
+            onToggleFollowCar={() => setRouteFollowCar((prev) => !prev)}
+            onReplayRoute={() => {
+              mapViewRef.current?.replayRouteVehicle()
+              setRouteReplayNonce((n) => n + 1)
+            }}
             onSwapPoints={handleSwapRoutePoints}
-            onTravelModeChange={setTravelMode}
+            onTravelModeChange={(mode) => {
+              setTravelMode(mode)
+              if (mode === 'foot') setRouteFollowCar(false)
+            }}
             onFitRoute={() => {
+              setRouteFollowCar(false)
               if (activeRoute) {
                 mapViewRef.current?.fitRouteCoordinates(activeRoute.coordinates)
               }

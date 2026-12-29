@@ -77,7 +77,7 @@ export const LocationDrawer = memo(function LocationDrawer({
             'pointer-events-auto fixed z-30 flex flex-col overflow-hidden border border-slate-200/80 bg-white/95 shadow-2xl shadow-slate-900/20 backdrop-blur-xl',
             isDesktop
               ? 'top-[64px] right-3 bottom-[58px] w-[400px] rounded-3xl'
-              : 'inset-x-0 bottom-0 max-h-[84vh] rounded-t-3xl border-b-0',
+              : 'inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl border-b-0',
           ].join(' ')}
         >
           {/* Thanh kéo nhỏ trên đầu khi hiển thị dạng Bottom Sheet trên Mobile */}
@@ -338,9 +338,9 @@ function DrawerContent({
         )}
       </div>
 
-      {/* Footer cố định: Chỉ đường + Xem lớn hơn (Modal) + Trước / Tiếp */}
-      <div className="shrink-0 border-t border-slate-200/80 bg-white/95 px-5 py-3">
-        <div className="grid grid-cols-2 gap-2.5">
+      {/* Footer cố định: Chỉ đường + Xem lớn hơn + Trước / Tiếp */}
+      <div className="shrink-0 space-y-2 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:px-5">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => onStartRoute(location)}
@@ -361,7 +361,7 @@ function DrawerContent({
         </div>
 
         {/* Điều hướng Trước / Tiếp trong danh sách đang lọc */}
-        <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
+        <div className="flex items-center justify-between border-t border-slate-100 pt-2">
           <button
             type="button"
             onClick={onPrev}

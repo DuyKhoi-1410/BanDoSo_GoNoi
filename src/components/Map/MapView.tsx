@@ -1,7 +1,6 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useRef } from 'react'
 import {
   AttributionControl,
-  type GeoJSONSource,
   LngLatBounds,
   Map as MapLibreMap,
   type MapMouseEvent,
@@ -11,7 +10,13 @@ import {
 } from 'maplibre-gl'
 import { CATEGORY_META } from '../../data/categories'
 import type { BaseMapType, LocationItem } from '../../types/location'
-import type { RoutePoint, RouteResult } from '../../utils/routing'
+import {
+  formatDistance,
+  formatDuration,
+  type RoutePoint,
+  type RouteResult,
+} from '../../utils/routing'
+import type { Car3DLayer } from './Car3DLayer'
 
 const DEFAULT_MAP_VIEW = {
   center: [108.202, 15.84] as [number, number],
@@ -22,14 +27,6 @@ const DEFAULT_MAP_VIEW = {
 
 const STREET_LAYER_ID = 'osm-street-layer'
 const SATELLITE_LAYER_ID = 'esri-satellite-layer'
-const ROUTE_SOURCE_ID = 'active-route-source'
-const ROUTE_CASING_LAYER_ID = 'active-route-casing'
-const ROUTE_LINE_LAYER_ID = 'active-route-line'
-
-const EMPTY_ROUTE_GEOJSON = {
-  type: 'FeatureCollection' as const,
-  features: [],
-}
 
 const BASE_MAP_STYLE: StyleSpecification = {
   version: 8,
@@ -50,10 +47,6 @@ const BASE_MAP_STYLE: StyleSpecification = {
       maxzoom: 19,
       attribution: '© Esri, Maxar, Earthstar Geographics',
     },
-    [ROUTE_SOURCE_ID]: {
-      type: 'geojson',
-      data: EMPTY_ROUTE_GEOJSON,
-    },
   },
   layers: [
     {
@@ -72,34 +65,6 @@ const BASE_MAP_STYLE: StyleSpecification = {
         visibility: 'none',
       },
     },
-    {
-      id: ROUTE_CASING_LAYER_ID,
-      type: 'line',
-      source: ROUTE_SOURCE_ID,
-      layout: {
-        'line-cap': 'round',
-        'line-join': 'round',
-      },
-      paint: {
-        'line-color': '#FFFFFF',
-        'line-width': 9,
-        'line-opacity': 0.92,
-      },
-    },
-    {
-      id: ROUTE_LINE_LAYER_ID,
-      type: 'line',
-      source: ROUTE_SOURCE_ID,
-      layout: {
-        'line-cap': 'round',
-        'line-join': 'round',
-      },
-      paint: {
-        'line-color': '#2563EB',
-        'line-width': 5,
-        'line-opacity': 0.95,
-      },
-    },
   ],
 }
 
@@ -113,6 +78,7 @@ export interface MapViewHandle {
   flyToForEdit: (location: LocationItem) => void
   fitLocations: (locations: LocationItem[]) => void
   fitRouteCoordinates: (coordinates: [number, number][]) => void
+  replayRouteVehicle: () => void
 }
 
 interface MapViewProps {
@@ -123,6 +89,8 @@ interface MapViewProps {
   activeRoute?: RouteResult | null
   routeOrigin?: RoutePoint | null
   pickOriginMode?: boolean
+  routeFollowCar?: boolean
+  routeReplayNonce?: number
   onSelectLocation: (location: LocationItem) => void
   onUpdateCoordinate?: (locationId: string, coords: { lat: number; lng: number }) => void
   onPickRouteOrigin?: (coords: { lat: number; lng: number }) => void
@@ -143,6 +111,108 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3)
 }
 
+function createWalkingMarkerElement(): {
+  rootEl: HTMLDivElement
+  rotateEl: HTMLDivElement
+} {
+  const rootEl = document.createElement('div')
+  rootEl.className =
+    'heritage-marker-root pointer-events-none relative flex h-12 w-12 items-center justify-center select-none'
+  rootEl.style.zIndex = '40'
+
+  const rotateEl = document.createElement('div')
+  rotateEl.className = 'relative flex h-12 w-12 items-center justify-center will-change-transform'
+  rotateEl.innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 48 48">
+      <defs>
+        <radialGradient id="walk3dGrad" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#4ADE80" />
+          <stop offset="55%" stop-color="#16A34A" />
+          <stop offset="100%" stop-color="#14532D" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="24" cy="28" rx="15" ry="15" fill="rgba(15, 23, 42, 0.22)" />
+      <circle cx="24" cy="24" r="17" fill="url(#walk3dGrad)" stroke="#FFFFFF" stroke-width="2.8" />
+      <ellipse cx="19" cy="15" rx="6" ry="3" transform="rotate(-25 19 15)" fill="rgba(255,255,255,0.35)" />
+      <polygon points="24,6 28.5,14 19.5,14" fill="#FFFFFF" />
+      <circle cx="24" cy="20.5" r="3" fill="#FFFFFF" />
+      <path d="M19 31 L22.5 25.5 L26 28.5 L29 31.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  `
+
+  rootEl.appendChild(rotateEl)
+  return { rootEl, rotateEl }
+}
+
+interface RouteSegmentMetric {
+  start: [number, number]
+  end: [number, number]
+  cumStart: number
+  length: number
+  bearingDeg: number
+}
+
+function buildRouteMetrics(coordinates: [number, number][]): {
+  segments: RouteSegmentMetric[]
+  totalLength: number
+} {
+  const segments: RouteSegmentMetric[] = []
+  let totalLength = 0
+
+  for (let i = 0; i < coordinates.length - 1; i++) {
+    const start = coordinates[i]
+    const end = coordinates[i + 1]
+    const avgLatRad = (((start[1] + end[1]) * 0.5) * Math.PI) / 180
+    const dx = (end[0] - start[0]) * Math.cos(avgLatRad)
+    const dy = end[1] - start[1]
+    const length = Math.hypot(dx, dy)
+    if (length <= 1e-10) continue
+
+    // Góc phương vị theo chiều kim đồng hồ tính từ hướng Bắc (0° = Bắc, 90° = Đông)
+    const bearingDeg = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360
+    segments.push({
+      start,
+      end,
+      cumStart: totalLength,
+      length,
+      bearingDeg,
+    })
+    totalLength += length
+  }
+
+  return { segments, totalLength }
+}
+
+function lerpAngleDeg(from: number, to: number, alpha: number): number {
+  const diff = ((to - from + 540) % 360) - 180
+  return (from + diff * alpha + 360) % 360
+}
+
+function createRouteBadgeElement(route: RouteResult): HTMLDivElement {
+  const isWalking = route.mode === 'foot'
+  const rootEl = document.createElement('div')
+  rootEl.className = 'heritage-marker-root pointer-events-none select-none'
+  rootEl.style.zIndex = '38'
+
+  const bgColor = isWalking ? '#15803D' : '#1029C7'
+  const iconSvg = isWalking
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2"/><path d="m14 9-3 3 2 3-1 5"/><path d="m10 12-3 2"/><path d="m14 9 3 2"/></svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`
+
+  rootEl.innerHTML = `
+    <div style="background:${bgColor};" class="flex flex-col items-center rounded-xl border border-white/30 px-2.5 py-1 text-white shadow-lg">
+      <div class="flex items-center gap-1.5 text-xs leading-tight font-extrabold whitespace-nowrap">
+        ${iconSvg}
+        <span>${formatDuration(route.durationSeconds)}</span>
+      </div>
+      <div class="text-[11px] leading-tight font-semibold text-white/90 whitespace-nowrap">
+        ${formatDistance(route.distanceMeters)}
+      </div>
+    </div>
+  `
+  return rootEl
+}
+
 function createOriginMarkerElement(label: string): HTMLDivElement {
   const rootEl = document.createElement('div')
   rootEl.className = 'heritage-marker-root relative flex flex-col items-center select-none'
@@ -151,19 +221,19 @@ function createOriginMarkerElement(label: string): HTMLDivElement {
   const tagEl = document.createElement('div')
   tagEl.textContent = label
   tagEl.className =
-    'mb-1 max-w-[180px] truncate rounded-full border border-white/80 bg-[#2563EB] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-md'
+    'mb-1 max-w-[180px] truncate rounded-full border border-slate-900/15 bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 shadow-md'
 
   const dotWrap = document.createElement('div')
-  dotWrap.className = 'relative flex h-7 w-7 items-center justify-center'
+  dotWrap.className = 'relative flex h-6 w-6 items-center justify-center'
 
   const pulseEl = document.createElement('span')
   pulseEl.className =
-    'marker-pulse-ring pointer-events-none absolute inset-0 rounded-full bg-[#2563EB]/55'
+    'marker-pulse-ring pointer-events-none absolute inset-0 rounded-full bg-[#3D1EFF]/45'
 
+  // Chấm tròn trắng viền đen đậm giống ảnh mẫu Google Maps
   const badgeEl = document.createElement('span')
   badgeEl.className =
-    'relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#2563EB] text-[11px] font-extrabold text-white shadow-md'
-  badgeEl.textContent = 'A'
+    'relative z-10 h-5 w-5 rounded-full border-[3px] border-slate-900 bg-white shadow-md'
 
   dotWrap.appendChild(pulseEl)
   dotWrap.appendChild(badgeEl)
@@ -327,6 +397,8 @@ export const MapView = memo(
       activeRoute = null,
       routeOrigin = null,
       pickOriginMode = false,
+      routeFollowCar = false,
+      routeReplayNonce = 0,
       onSelectLocation,
       onUpdateCoordinate,
       onPickRouteOrigin,
@@ -337,11 +409,15 @@ export const MapView = memo(
     const containerRef = useRef<HTMLDivElement | null>(null)
     const mapRef = useRef<MapLibreMap | null>(null)
     const originMarkerRef = useRef<Marker | null>(null)
+    const vehicleMarkerRef = useRef<Marker | null>(null)
+    const routeBadgeMarkerRef = useRef<Marker | null>(null)
+    const car3dLayerRef = useRef<Car3DLayer | null>(null)
     const targetZoomRef = useRef<number | null>(null)
     const lastTiltedRef = useRef<boolean>(DEFAULT_MAP_VIEW.pitch > 8)
     const isStyleReadyRef = useRef(false)
     const baseMapRef = useRef<BaseMapType>(baseMap)
     const activeRouteRef = useRef<RouteResult | null>(activeRoute)
+    const routeFollowCarRef = useRef<boolean>(routeFollowCar)
     const selectedIdRef = useRef<string | null>(selectedLocationId)
     const editModeRef = useRef<boolean>(editMode)
     const pickOriginModeRef = useRef<boolean>(pickOriginMode)
@@ -376,6 +452,10 @@ export const MapView = memo(
     }, [activeRoute])
 
     useEffect(() => {
+      routeFollowCarRef.current = routeFollowCar
+    }, [routeFollowCar])
+
+    useEffect(() => {
       selectedIdRef.current = selectedLocationId
     }, [selectedLocationId])
 
@@ -393,40 +473,6 @@ export const MapView = memo(
       map.setLayoutProperty(STREET_LAYER_ID, 'visibility', showSatellite ? 'none' : 'visible')
       map.setLayoutProperty(SATELLITE_LAYER_ID, 'visibility', showSatellite ? 'visible' : 'none')
       map.triggerRepaint()
-    }
-
-    const applyRouteData = (map: MapLibreMap, route: RouteResult | null) => {
-      const source = map.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined
-      if (!source) return
-
-      if (!route || route.coordinates.length < 2) {
-        source.setData(EMPTY_ROUTE_GEOJSON)
-        return
-      }
-
-      source.setData({
-        type: 'FeatureCollection',
-        features: [
-          {
-            type: 'Feature',
-            properties: {},
-            geometry: {
-              type: 'LineString',
-              coordinates: route.coordinates,
-            },
-          },
-        ],
-      })
-
-      if (map.getLayer(ROUTE_LINE_LAYER_ID)) {
-        const isWalking = route.mode === 'foot'
-        map.setPaintProperty(ROUTE_LINE_LAYER_ID, 'line-color', isWalking ? '#16A34A' : '#2563EB')
-        map.setPaintProperty(
-          ROUTE_LINE_LAYER_ID,
-          'line-dasharray',
-          isWalking ? [1.6, 1.4] : [1, 0]
-        )
-      }
     }
 
     const smoothZoomBy = (delta: number) => {
@@ -543,13 +589,16 @@ export const MapView = memo(
         const isCompactScreen = window.innerWidth < 768
         map.fitBounds(bounds, {
           padding: isCompactScreen
-            ? { top: 140, bottom: 260, left: 44, right: 56 }
+            ? { top: 120, bottom: 165, left: 36, right: 56 }
             : { top: 96, bottom: 96, left: 420, right: 110 },
           maxZoom: 16.2,
           pitch: 25,
           duration: 950,
           essential: true,
         })
+      },
+      replayRouteVehicle: () => {
+        car3dLayerRef.current?.replay()
       },
     }))
 
@@ -622,13 +671,11 @@ export const MapView = memo(
       const handleStyleLoad = () => {
         isStyleReadyRef.current = true
         applyLayerVisibility(map, baseMapRef.current)
-        applyRouteData(map, activeRouteRef.current)
       }
 
       const handleLoad = () => {
         isStyleReadyRef.current = true
         applyLayerVisibility(map, baseMapRef.current)
-        applyRouteData(map, activeRouteRef.current)
         updateZoomHud()
         updateCompassHud()
         const tilted = map.getPitch() > 8
@@ -696,6 +743,11 @@ export const MapView = memo(
         }
         originMarkerRef.current?.remove()
         originMarkerRef.current = null
+        vehicleMarkerRef.current?.remove()
+        vehicleMarkerRef.current = null
+        routeBadgeMarkerRef.current?.remove()
+        routeBadgeMarkerRef.current = null
+        car3dLayerRef.current = null
         markersMap.forEach(({ marker }) => marker.remove())
         markersMap.clear()
         map.remove()
@@ -717,12 +769,196 @@ export const MapView = memo(
       }
     }, [baseMap])
 
-    // Cập nhật tuyến đường vẽ trên bản đồ
+    // Vẽ tuyến đường xanh đậm + chạy xe ô tô 3D trực tiếp trong WebGL (Car3DLayer)
     useEffect(() => {
       const map = mapRef.current
-      if (!map || !isStyleReadyRef.current) return
-      applyRouteData(map, activeRoute)
-    }, [activeRoute])
+      if (!map) return
+
+      const hasValidRoute =
+        !editMode && activeRoute !== null && activeRoute.coordinates.length >= 2
+
+      if (!hasValidRoute) {
+        if (car3dLayerRef.current) {
+          car3dLayerRef.current.setFollowCamera(false)
+          car3dLayerRef.current.setPlaying(false)
+          car3dLayerRef.current.setVisible(false)
+        }
+        return
+      }
+
+      const isDriving = activeRoute.mode === 'driving'
+      let cancelled = false
+
+      const syncLayer = (layer: Car3DLayer) => {
+        if (!map.getLayer(layer.id)) {
+          map.addLayer(layer)
+        }
+        layer.setVisible(true)
+        layer.setShowCar(isDriving)
+        layer.setPath(activeRoute.coordinates, {
+          loop: false,
+          mode: activeRoute.mode,
+        })
+        layer.setPlaying(isDriving)
+        layer.setFollowCamera(isDriving && routeFollowCarRef.current)
+      }
+
+      const mountOrSync = () => {
+        if (cancelled) return
+        if (car3dLayerRef.current) {
+          syncLayer(car3dLayerRef.current)
+          return
+        }
+        void import('./Car3DLayer').then(({ Car3DLayer: Car3DLayerClass }) => {
+          if (cancelled || !mapRef.current) return
+          const layer = new Car3DLayerClass()
+          car3dLayerRef.current = layer
+          syncLayer(layer)
+        })
+      }
+
+      if (map.isStyleLoaded() || isStyleReadyRef.current) {
+        mountOrSync()
+      } else {
+        map.once('style.load', mountOrSync)
+      }
+
+      return () => {
+        cancelled = true
+      }
+    }, [activeRoute, editMode])
+
+    // Bật/tắt camera bám theo xe 3D không làm reset vị trí xe
+    useEffect(() => {
+      const layer = car3dLayerRef.current
+      if (!layer || !activeRoute || activeRoute.mode !== 'driving' || editMode) return
+      layer.setFollowCamera(routeFollowCar)
+    }, [routeFollowCar, activeRoute, editMode])
+
+    // Thẻ thời gian/km ngay giữa tuyến + biểu tượng đi bộ (chế độ lái xe dùng mô hình xe 3D Three.js)
+    useEffect(() => {
+      const map = mapRef.current
+      vehicleMarkerRef.current?.remove()
+      vehicleMarkerRef.current = null
+      routeBadgeMarkerRef.current?.remove()
+      routeBadgeMarkerRef.current = null
+
+      if (!map || !activeRoute || activeRoute.coordinates.length < 2) return
+
+      const { segments, totalLength } = buildRouteMetrics(activeRoute.coordinates)
+      if (segments.length === 0 || totalLength <= 0) return
+
+      // Tính tọa độ chính giữa tuyến đường (50% chiều dài) để gắn thẻ xanh đậm thời gian + km
+      const halfDist = totalLength * 0.5
+      let midSeg = segments[Math.floor(segments.length / 2)]
+      for (const seg of segments) {
+        if (seg.cumStart + seg.length >= halfDist) {
+          midSeg = seg
+          break
+        }
+      }
+      const midT =
+        midSeg.length > 0
+          ? Math.min(1, Math.max(0, (halfDist - midSeg.cumStart) / midSeg.length))
+          : 0.5
+      const midLng = midSeg.start[0] + (midSeg.end[0] - midSeg.start[0]) * midT
+      const midLat = midSeg.start[1] + (midSeg.end[1] - midSeg.start[1]) * midT
+
+      const badgeMarker = new Marker({
+        element: createRouteBadgeElement(activeRoute),
+        anchor: 'bottom',
+        offset: [0, -10],
+      })
+        .setLngLat([midLng, midLat])
+        .addTo(map)
+      routeBadgeMarkerRef.current = badgeMarker
+
+      // Chế độ lái xe đã có mô hình xe ô tô 3D Three.js chạy trực tiếp trên tuyến đường
+      if (activeRoute.mode === 'driving') {
+        return () => {
+          badgeMarker.remove()
+          if (routeBadgeMarkerRef.current === badgeMarker) {
+            routeBadgeMarkerRef.current = null
+          }
+        }
+      }
+
+      // Chế độ đi bộ giữ biểu tượng người đi bộ nhún nhảy
+      const { rootEl, rotateEl } = createWalkingMarkerElement()
+      const marker = new Marker({
+        element: rootEl,
+        anchor: 'center',
+      })
+        .setLngLat(segments[0].start)
+        .addTo(map)
+      vehicleMarkerRef.current = marker
+
+      const travelDurationMs = Math.min(10000, Math.max(4500, activeRoute.distanceMeters * 2.2))
+
+      let rafId: number | null = null
+      let startTime: number | null = null
+      let smoothBearing = segments[0].bearingDeg
+
+      const step = (timestamp: number) => {
+        if (startTime === null) startTime = timestamp
+        const elapsed = timestamp - startTime
+        const linearProgress = Math.min(1, elapsed / travelDurationMs)
+
+        const eased =
+          linearProgress < 0.08
+            ? (linearProgress / 0.08) * (linearProgress / 0.08) * 0.08
+            : linearProgress > 0.92
+              ? 1 - ((1 - linearProgress) / 0.08) * ((1 - linearProgress) / 0.08) * 0.08
+              : linearProgress
+
+        const targetDist = eased * totalLength
+
+        let lo = 0
+        let hi = segments.length - 1
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1
+          if (segments[mid].cumStart <= targetDist) {
+            lo = mid
+          } else {
+            hi = mid - 1
+          }
+        }
+
+        const seg = segments[lo]
+        const segT =
+          seg.length > 0 ? Math.min(1, Math.max(0, (targetDist - seg.cumStart) / seg.length)) : 0
+        const lng = seg.start[0] + (seg.end[0] - seg.start[0]) * segT
+        const lat = seg.start[1] + (seg.end[1] - seg.start[1]) * segT
+
+        marker.setLngLat([lng, lat])
+
+        smoothBearing =
+          elapsed < 60 ? seg.bearingDeg : lerpAngleDeg(smoothBearing, seg.bearingDeg, 0.22)
+        const displayRotation = smoothBearing - map.getBearing()
+        const bobScale = linearProgress < 1 ? 1 + Math.sin(timestamp * 0.012) * 0.06 : 1
+        rotateEl.style.transform = `rotate(${displayRotation.toFixed(1)}deg) scale(${bobScale.toFixed(3)})`
+
+        if (linearProgress < 1) {
+          rafId = window.requestAnimationFrame(step)
+        } else {
+          rafId = null
+        }
+      }
+
+      rafId = window.requestAnimationFrame(step)
+
+      return () => {
+        if (rafId !== null) window.cancelAnimationFrame(rafId)
+        marker.remove()
+        badgeMarker.remove()
+        if (vehicleMarkerRef.current === marker) {
+          vehicleMarkerRef.current = null
+        }
+        if (routeBadgeMarkerRef.current === badgeMarker) {
+          routeBadgeMarkerRef.current = null
+        }
+      }
+    }, [activeRoute, routeReplayNonce])
 
     // Hiển thị ghim điểm xuất phát (A) khi chỉ đường
     useEffect(() => {
@@ -872,7 +1108,7 @@ export const MapView = memo(
     return (
       <div
         ref={containerRef}
-        className="h-full w-full"
+        className="h-full w-full touch-none"
         role="region"
         aria-label="Bản đồ tương tác di sản văn hóa vùng Gò Nổi, Điện Bàn"
       />

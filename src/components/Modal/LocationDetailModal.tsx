@@ -97,7 +97,7 @@ export function LocationDetailModal({
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             onClick={(event) => event.stopPropagation()}
-            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/60 bg-white shadow-2xl shadow-slate-950/35"
+            className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/60 bg-white shadow-2xl shadow-slate-950/35 sm:rounded-3xl"
           >
             <ModalInner
               location={location}
@@ -201,7 +201,7 @@ function ModalInner({
   return (
     <>
       {/* Header chi tiết di tích */}
-      <div className={`relative shrink-0 bg-gradient-to-br ${meta.heroGradient} px-6 py-5 text-white`}>
+      <div className={`relative shrink-0 bg-gradient-to-br ${meta.heroGradient} px-4 py-4 text-white sm:px-6 sm:py-5`}>
         <button
           type="button"
           onClick={onClose}
@@ -281,7 +281,7 @@ function ModalInner({
       </div>
 
       {/* Nội dung cuộn: Thư viện ảnh & Bài thuyết minh */}
-      <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 heritage-scroll">
+      <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5 heritage-scroll sm:space-y-6 sm:px-6 sm:py-6">
         {/* Mục Thư viện ảnh */}
         <section aria-label="Thư viện ảnh tư liệu">
           <h3 className="mb-2.5 text-xs font-bold tracking-wider text-slate-500 uppercase">
@@ -357,7 +357,7 @@ function ModalInner({
       </div>
 
       {/* Footer cố định */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 bg-slate-50/90 px-6 py-3.5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-3.5">
         <div className="flex flex-wrap items-center gap-2">
           {onStartRoute && (
             <button

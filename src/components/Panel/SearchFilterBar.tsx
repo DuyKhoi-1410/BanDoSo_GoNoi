@@ -208,12 +208,12 @@ export const SearchFilterBar = memo(function SearchFilterBar({
   const showSuggestions = isSearchOpen && searchQuery.trim().length > 0
 
   return (
-    <div className="pointer-events-none fixed top-3 right-[156px] left-3 z-20 flex flex-col gap-2 sm:right-[218px]">
-      {/* Hàng trên cùng: Ô tìm kiếm địa điểm + Nút về toàn cảnh + Các nút lọc nhóm */}
-      <div className="flex items-center gap-2">
+    <div className="pointer-events-none fixed top-3 right-[144px] left-3 z-20 flex flex-col gap-2 sm:right-[218px]">
+      {/* Hàng trên cùng: Ô tìm kiếm địa điểm (+ Nút toàn cảnh & lọc nhóm trên desktop) */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
         {/* Khối ô tìm kiếm + dropdown gợi ý địa điểm */}
-        <div ref={searchBoxRef} className="pointer-events-auto relative w-full max-w-[310px] sm:w-[296px] sm:shrink-0">
-          <div className="flex h-10 w-full items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 px-1.5 shadow-md shadow-slate-900/8 backdrop-blur-md transition-shadow focus-within:border-slate-300 focus-within:shadow-lg">
+        <div ref={searchBoxRef} className="pointer-events-auto relative w-full sm:w-[296px] sm:shrink-0">
+          <div className="flex h-10 w-full items-center gap-1 rounded-full border border-slate-200/80 bg-white/95 px-1.5 shadow-md shadow-slate-900/8 backdrop-blur-md transition-shadow focus-within:border-slate-300 focus-within:shadow-lg sm:gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -252,11 +252,11 @@ export const SearchFilterBar = memo(function SearchFilterBar({
                 }
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Tìm kiếm địa điểm di tích..."
+              placeholder="Tìm địa điểm di tích..."
               aria-label="Tìm kiếm địa điểm di tích"
               aria-autocomplete="list"
               aria-expanded={showSuggestions}
-              className="min-w-0 flex-1 bg-transparent text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none sm:text-[13px]"
+              className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none sm:text-[13px]"
             />
 
             {searchQuery && (
@@ -267,7 +267,7 @@ export const SearchFilterBar = memo(function SearchFilterBar({
                   setIsSearchOpen(false)
                 }}
                 aria-label="Xóa từ khóa tìm kiếm"
-                className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -294,7 +294,7 @@ export const SearchFilterBar = memo(function SearchFilterBar({
                 exit={{ opacity: 0, y: -6, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: 'easeOut' }}
                 role="listbox"
-                className="absolute top-12 left-0 z-40 max-h-[55vh] w-[calc(100vw-1.5rem)] max-w-[368px] overflow-y-auto rounded-2xl border border-slate-200/85 bg-white/95 p-1.5 shadow-xl shadow-slate-900/15 backdrop-blur-md heritage-scroll sm:w-[360px]"
+                className="absolute top-12 left-0 z-40 max-h-[42dvh] w-[calc(100vw-1.5rem)] max-w-[368px] overflow-y-auto rounded-2xl border border-slate-200/85 bg-white/95 p-1.5 shadow-xl shadow-slate-900/15 backdrop-blur-md heritage-scroll sm:max-h-[55dvh] sm:w-[360px]"
               >
                 {searchResults.length === 0 ? (
                   <div className="px-3 py-5 text-center text-xs text-slate-500">
@@ -359,13 +359,13 @@ export const SearchFilterBar = memo(function SearchFilterBar({
           </AnimatePresence>
         </div>
 
-        {/* Nút hồng tâm về toàn cảnh bản đồ */}
+        {/* Nút hồng tâm về toàn cảnh bản đồ (desktop; mobile nằm trong hàng cuộn bên dưới cho rộng ô tìm kiếm) */}
         <button
           type="button"
           onClick={onResetOverview}
           title="Về toàn cảnh bản đồ"
           aria-label="Về toàn cảnh bản đồ"
-          className="pointer-events-auto flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/95 text-slate-600 shadow-md shadow-slate-900/8 backdrop-blur-md transition-colors hover:bg-white hover:text-[#2563EB]"
+          className="pointer-events-auto hidden h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/95 text-slate-600 shadow-md shadow-slate-900/8 backdrop-blur-md transition-colors hover:bg-white hover:text-[#2563EB] sm:flex"
         >
           <Crosshair className="h-4 w-4" />
         </button>
@@ -377,7 +377,17 @@ export const SearchFilterBar = memo(function SearchFilterBar({
       </div>
 
       {/* Trên điện thoại: hàng lọc nhóm cuộn ngang gọn bên dưới ô tìm kiếm */}
-      <div className="scrollbar-hide pointer-events-auto -mr-[144px] flex items-center gap-1.5 overflow-x-auto pr-3 pb-0.5 sm:-mr-[206px] md:hidden">
+      <div className="scrollbar-hide pointer-events-auto -mr-[132px] flex items-center gap-1.5 overflow-x-auto pr-3 pb-0.5 sm:-mr-[206px] md:hidden">
+        <button
+          type="button"
+          onClick={onResetOverview}
+          title="Về toàn cảnh bản đồ"
+          aria-label="Về toàn cảnh bản đồ"
+          className="flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-slate-200/80 bg-white/95 px-3 text-xs font-semibold text-slate-700 shadow-md shadow-slate-900/5 backdrop-blur-md sm:hidden"
+        >
+          <Crosshair className="h-3.5 w-3.5 text-[#2563EB]" />
+          <span>Toàn cảnh</span>
+        </button>
         {renderCategoryPills()}
       </div>
 

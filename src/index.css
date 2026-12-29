@@ -6,9 +6,12 @@ body,
 #root {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
   font-family:
     'Be Vietnam Pro',
     system-ui,
@@ -20,6 +23,12 @@ body,
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+a,
+select {
+  touch-action: manipulation;
 }
 
 /* Ẩn thanh cuộn cho các hàng filter pills cuộn ngang */
@@ -93,7 +102,7 @@ body,
 
 /* Đặt thanh bản quyền gọn phía trên cụm góc dưới phải để không bị che */
 .maplibregl-ctrl-bottom-right {
-  bottom: 52px !important;
+  bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
   right: 12px !important;
 }
 

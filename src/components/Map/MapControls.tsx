@@ -75,7 +75,7 @@ export const MapControls = memo(function MapControls({
   return (
     <>
       {/* 1. Cụm nút góc trên phải: Vệ tinh/Đường phố + Chỉ đường (Route) + Đã lưu (Heart) */}
-      <div className="pointer-events-auto fixed top-3 right-3 z-20 flex items-center gap-2 select-none">
+      <div className="pointer-events-auto fixed top-3 right-3 z-20 flex items-center gap-1.5 select-none sm:gap-2">
         {/* Nút bật/tắt Ảnh vệ tinh ngay trên cùng bên phải */}
         <motion.button
           type="button"
@@ -86,7 +86,7 @@ export const MapControls = memo(function MapControls({
           aria-label={isSatellite ? 'Chuyển sang bản đồ đường phố' : 'Chuyển sang ảnh vệ tinh'}
           aria-pressed={isSatellite}
           className={[
-            'flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-bold shadow-md shadow-slate-900/10 backdrop-blur-md transition-colors',
+            'flex h-10 w-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border text-xs font-bold shadow-md shadow-slate-900/10 backdrop-blur-md transition-colors sm:w-auto sm:px-3',
             isSatellite
               ? 'border-[#2563EB] bg-[#2563EB] text-white hover:bg-blue-700'
               : 'border-slate-200/80 bg-white/95 text-slate-800 hover:bg-white hover:text-[#2563EB]',
@@ -249,7 +249,7 @@ export const MapControls = memo(function MapControls({
       {/* 3. Thanh thông tin góc dưới trái: Thước tỷ lệ MapLibre + Tọa độ Lat, Lng real-time */}
       <div
         className={[
-          'pointer-events-none fixed bottom-3 z-20 flex items-center gap-2 select-none',
+          'pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2 select-none',
           editMode ? 'left-3 hidden md:left-[432px] md:flex' : 'left-3',
         ].join(' ')}
       >
@@ -265,13 +265,16 @@ export const MapControls = memo(function MapControls({
       </div>
 
       {/* 4. Thanh thông tin góc dưới phải: Bộ đếm gọn + La bàn chỉ hướng Bắc */}
-      <div className="pointer-events-auto fixed right-3 bottom-3 z-20 flex items-center gap-2 select-none">
+      <div className="pointer-events-auto fixed right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2 select-none">
         {!editMode && (
-          <div className="flex h-9 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 px-3 text-xs font-medium text-slate-600 shadow-md shadow-slate-900/8 backdrop-blur-md">
+          <div className="flex h-9 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 px-2.5 text-xs font-medium text-slate-600 shadow-md shadow-slate-900/8 backdrop-blur-md sm:px-3">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span>
+            <span className="hidden sm:inline">
               Hiển thị: <strong className="font-bold text-slate-900">{filteredCount}</strong> /{' '}
               {totalCount} di tích
+            </span>
+            <span className="sm:hidden">
+              <strong className="font-bold text-slate-900">{filteredCount}</strong>/{totalCount}
             </span>
           </div>
         )}
