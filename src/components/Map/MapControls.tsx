@@ -74,22 +74,20 @@ export const MapControls = memo(function MapControls({
 
   return (
     <>
-      {/* 1. Cụm nút góc trên phải: Vệ tinh/Đường phố + Chỉ đường (Route) + Đã lưu (Heart) */}
-      <div className="pointer-events-auto fixed top-3 right-3 z-20 flex items-center gap-1.5 select-none sm:gap-2">
-        {/* Nút bật/tắt Ảnh vệ tinh ngay trên cùng bên phải */}
+      {/* 1. Cụm nút góc trên phải: Vệ tinh/Đường phố + Chỉ đường + Đã lưu */}
+      <div className="pointer-events-auto fixed top-3 right-3 z-20 flex items-center gap-1.5 select-none">
         <motion.button
           type="button"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.93 }}
+          whileTap={{ scale: 0.96 }}
           onClick={onToggleBaseMap}
           title={isSatellite ? 'Chuyển sang bản đồ đường phố' : 'Chuyển sang chế độ ảnh vệ tinh'}
           aria-label={isSatellite ? 'Chuyển sang bản đồ đường phố' : 'Chuyển sang ảnh vệ tinh'}
           aria-pressed={isSatellite}
           className={[
-            'flex h-10 w-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border text-xs font-bold shadow-md shadow-slate-900/10 backdrop-blur-md transition-colors sm:w-auto sm:px-3',
+            'flex h-10 w-10 cursor-pointer items-center justify-center gap-1.5 rounded-md border text-[13px] font-medium shadow-[0_2px_10px_rgba(28,25,23,0.08)] transition-colors sm:w-auto sm:px-3',
             isSatellite
-              ? 'border-[#2563EB] bg-[#2563EB] text-white hover:bg-blue-700'
-              : 'border-slate-200/80 bg-white/95 text-slate-800 hover:bg-white hover:text-[#2563EB]',
+              ? 'border-[#1C1917] bg-[#1C1917] text-[#FAF8F5] hover:bg-[#292524]'
+              : 'border-[#E2DDD5] bg-[#FAF8F5] text-[#1C1917] hover:bg-[#F1ECE4]',
           ].join(' ')}
         >
           {isSatellite ? (
@@ -99,7 +97,7 @@ export const MapControls = memo(function MapControls({
             </>
           ) : (
             <>
-              <Satellite className="h-4 w-4 shrink-0 text-[#2563EB]" />
+              <Satellite className="h-4 w-4 shrink-0 text-[#8B1E24]" />
               <span className="hidden sm:inline">Vệ tinh</span>
             </>
           )}
@@ -109,16 +107,16 @@ export const MapControls = memo(function MapControls({
           <>
             <motion.button
               type="button"
-              whileTap={{ scale: 0.92 }}
+              whileTap={{ scale: 0.95 }}
               onClick={onToggleRoute}
               title={isRouteOpen ? 'Đóng bảng chỉ đường' : 'Chỉ đường trên bản đồ'}
               aria-label={isRouteOpen ? 'Đóng bảng chỉ đường' : 'Chỉ đường trên bản đồ'}
               aria-pressed={isRouteOpen}
               className={[
-                'flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border shadow-md shadow-slate-900/8 backdrop-blur-md transition-colors',
+                'flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border shadow-[0_2px_10px_rgba(28,25,23,0.08)] transition-colors',
                 isRouteOpen
-                  ? 'border-[#2563EB] bg-[#2563EB] text-white'
-                  : 'border-slate-200/80 bg-white/95 text-slate-700 hover:bg-white hover:text-[#2563EB]',
+                  ? 'border-[#8B1E24] bg-[#8B1E24] text-[#FAF8F5] hover:bg-[#6E161B]'
+                  : 'border-[#E2DDD5] bg-[#FAF8F5] text-[#57534E] hover:bg-[#F1ECE4] hover:text-[#1C1917]',
               ].join(' ')}
             >
               <Route className="h-[18px] w-[18px]" />
@@ -126,7 +124,7 @@ export const MapControls = memo(function MapControls({
 
             <motion.button
               type="button"
-              whileTap={{ scale: 0.92 }}
+              whileTap={{ scale: 0.95 }}
               onClick={onToggleFavoritesOnly}
               title={
                 favoritesOnly
@@ -136,25 +134,25 @@ export const MapControls = memo(function MapControls({
               aria-label="Lọc di tích đã lưu"
               aria-pressed={favoritesOnly}
               className={[
-                'relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border shadow-md shadow-slate-900/8 backdrop-blur-md transition-colors',
+                'relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border shadow-[0_2px_10px_rgba(28,25,23,0.08)] transition-colors',
                 favoritesOnly
-                  ? 'border-rose-500 bg-rose-500 text-white'
-                  : 'border-slate-200/80 bg-white/95 text-slate-700 hover:bg-white hover:text-rose-600',
+                  ? 'border-[#8B1E24] bg-[#8B1E24] text-[#FAF8F5] hover:bg-[#6E161B]'
+                  : 'border-[#E2DDD5] bg-[#FAF8F5] text-[#57534E] hover:bg-[#F1ECE4] hover:text-[#8B1E24]',
               ].join(' ')}
             >
               <Heart
                 className={[
                   'h-[18px] w-[18px]',
-                  favoritesOnly ? 'fill-white text-white' : '',
+                  favoritesOnly ? 'fill-[#FAF8F5] text-[#FAF8F5]' : '',
                 ].join(' ')}
               />
               {favoritesCount > 0 && (
                 <span
                   className={[
-                    'absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold shadow-xs',
+                    'absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-[10px] font-bold',
                     favoritesOnly
-                      ? 'border border-rose-500 bg-white text-rose-600'
-                      : 'border border-white bg-rose-500 text-white',
+                      ? 'border border-[#8B1E24] bg-[#FAF8F5] text-[#8B1E24]'
+                      : 'border border-[#FAF8F5] bg-[#8B1E24] text-[#FAF8F5]',
                   ].join(' ')}
                 >
                   {favoritesCount}
@@ -168,74 +166,73 @@ export const MapControls = memo(function MapControls({
       {/* 2. Cụm điều khiển bản đồ dọc giữa bên phải */}
       <div
         className={[
-          'pointer-events-auto fixed top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2.5 select-none transition-all duration-300 ease-out',
+          'pointer-events-auto fixed top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 select-none transition-all duration-300 ease-out',
           isDrawerOpen ? 'right-3 md:right-[424px]' : 'right-3',
         ].join(' ')}
         aria-label="Điều khiển bản đồ"
       >
-        {/* Card điều khiển dọc: Phóng to / Zoom / Thu nhỏ / Nghiêng 3D / Toàn màn hình */}
-        <div className="flex w-10 flex-col items-center overflow-hidden rounded-xl border border-slate-200/80 bg-white/95 p-1 shadow-md shadow-slate-900/10 backdrop-blur-md">
+        <div className="flex w-10 flex-col items-center overflow-hidden rounded-md border border-[#E2DDD5] bg-[#FAF8F5] p-1 shadow-[0_2px_10px_rgba(28,25,23,0.08)]">
           <motion.button
             type="button"
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.92 }}
             onClick={onZoomIn}
             title="Phóng to"
             aria-label="Phóng to"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] text-[#57534E] transition-colors hover:bg-[#F1ECE4] hover:text-[#1C1917]"
           >
             <Plus className="h-4 w-4" />
           </motion.button>
 
-          {/* Mức zoom real-time cập nhật trực tiếp qua rAF (0 React re-render) */}
+          {/* Mức zoom real-time cập nhật trực tiếp qua rAF */}
           <div
             id="heritage-zoom-readout"
             title="Mức thu phóng hiện tại"
-            className="flex h-7 w-full items-center justify-center font-mono text-[11px] font-bold text-slate-600 tabular-nums"
+            className="flex h-7 w-full items-center justify-center font-mono text-[11px] font-semibold text-[#57534E] tabular-nums"
           >
             13.5
           </div>
 
           <motion.button
             type="button"
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.92 }}
             onClick={onZoomOut}
             title="Thu nhỏ"
             aria-label="Thu nhỏ"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] text-[#57534E] transition-colors hover:bg-[#F1ECE4] hover:text-[#1C1917]"
           >
             <Minus className="h-4 w-4" />
           </motion.button>
 
-          <div className="my-1 h-px w-6 bg-slate-200/80" />
+          <div className="my-1 h-px w-6 bg-[#E2DDD5]" />
 
           {/* Nút bật/tắt góc nghiêng 3D / 2D */}
           <motion.button
             type="button"
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.92 }}
             onClick={onToggleTilt}
             title={isTilted ? 'Chuyển về góc nhìn phẳng (2D)' : 'Bật góc nhìn nghiêng (3D)'}
             aria-label={isTilted ? 'Chuyển về góc nhìn phẳng 2D' : 'Bật góc nhìn nghiêng 3D'}
             aria-pressed={isTilted}
             className={[
-              'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[11px] font-extrabold tracking-tight transition-colors',
+              'flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] text-[11px] font-bold tracking-tight transition-colors',
               isTilted
-                ? 'bg-[#2563EB] text-white shadow-xs hover:bg-blue-700'
-                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950',
+                ? 'bg-[#8B1E24] text-[#FAF8F5] hover:bg-[#6E161B]'
+                : 'text-[#57534E] hover:bg-[#F1ECE4] hover:text-[#1C1917]',
             ].join(' ')}
           >
             {isTilted ? '3D' : '2D'}
           </motion.button>
 
-          <div className="my-1 h-px w-6 bg-slate-200/80" />
+          <div className="my-1 h-px w-6 bg-[#E2DDD5]" />
 
           {/* Toàn màn hình */}
           <motion.button
             type="button"
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.92 }}
             onClick={handleToggleFullscreen}
             title={isFullscreen ? 'Thoát toàn màn hình' : 'Xem toàn màn hình'}
             aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Xem toàn màn hình'}
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] text-[#57534E] transition-colors hover:bg-[#F1ECE4] hover:text-[#1C1917]"
           >
             {isFullscreen ? (
               <Minimize2 className="h-4 w-4" />
@@ -246,7 +243,7 @@ export const MapControls = memo(function MapControls({
         </div>
       </div>
 
-      {/* 3. Thanh thông tin góc dưới trái: Thước tỷ lệ MapLibre + Tọa độ Lat, Lng real-time */}
+      {/* 3. Thanh thông tin góc dưới trái: Thước tỷ lệ + Tọa độ Lat, Lng */}
       <div
         className={[
           'pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2 select-none',
@@ -258,45 +255,45 @@ export const MapControls = memo(function MapControls({
         <div
           id="heritage-mouse-coords"
           title="Tọa độ con trỏ chuột (Vĩ độ, Kinh độ)"
-          className="pointer-events-auto hidden h-7 items-center rounded-[10px] border border-slate-200/80 bg-white/95 px-2.5 font-mono text-[11px] font-medium text-slate-700 shadow-md shadow-slate-900/8 backdrop-blur-md tabular-nums sm:inline-flex"
+          className="pointer-events-auto hidden h-7 items-center rounded-md border border-[#E2DDD5] bg-[#FAF8F5] px-2.5 font-mono text-[11px] font-medium text-[#57534E] shadow-[0_2px_10px_rgba(28,25,23,0.08)] tabular-nums sm:inline-flex"
         >
           15.84000, 108.20200
         </div>
       </div>
 
-      {/* 4. Thanh thông tin góc dưới phải: Bộ đếm gọn + La bàn chỉ hướng Bắc */}
+      {/* 4. Thanh thông tin góc dưới phải: Bộ đếm gọn + La bàn hướng Bắc */}
       <div className="pointer-events-auto fixed right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2 select-none">
         {!editMode && (
-          <div className="flex h-9 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 px-2.5 text-xs font-medium text-slate-600 shadow-md shadow-slate-900/8 backdrop-blur-md sm:px-3">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <div className="flex h-9 items-center gap-2 rounded-md border border-[#E2DDD5] bg-[#FAF8F5] px-3 text-xs font-medium text-[#57534E] shadow-[0_2px_10px_rgba(28,25,23,0.08)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#8B1E24]" />
             <span className="hidden sm:inline">
-              Hiển thị: <strong className="font-bold text-slate-900">{filteredCount}</strong> /{' '}
+              Hiển thị <strong className="font-semibold text-[#1C1917]">{filteredCount}</strong> /{' '}
               {totalCount} di tích
             </span>
             <span className="sm:hidden">
-              <strong className="font-bold text-slate-900">{filteredCount}</strong>/{totalCount}
+              <strong className="font-semibold text-[#1C1917]">{filteredCount}</strong>/{totalCount}
             </span>
           </div>
         )}
 
-        {/* Nút la bàn chữ N + kim đỏ/xám xoay trực tiếp qua rAF */}
+        {/* Nút la bàn chữ N + kim đỏ son / xám đá */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.92 }}
+          whileTap={{ scale: 0.94 }}
           onClick={onResetNorth}
           title="Đưa bản đồ về hướng Bắc"
           aria-label="Đưa bản đồ về hướng Bắc"
-          className="flex h-9 w-9 cursor-pointer flex-col items-center justify-center rounded-full border border-slate-200/80 bg-white/95 shadow-md shadow-slate-900/10 backdrop-blur-md transition-colors hover:bg-white"
+          className="flex h-9 w-9 cursor-pointer flex-col items-center justify-center rounded-md border border-[#E2DDD5] bg-[#FAF8F5] shadow-[0_2px_10px_rgba(28,25,23,0.08)] transition-colors hover:bg-[#F1ECE4]"
         >
-          <span className="text-[8px] leading-none font-extrabold text-slate-700">N</span>
+          <span className="text-[8px] leading-none font-bold text-[#1C1917]">N</span>
           <svg
             id="heritage-compass-needle"
             viewBox="0 0 16 16"
             className="mt-0.5 h-3.5 w-3.5 will-change-transform"
             aria-hidden="true"
           >
-            <polygon points="8,1 11.2,8.5 8,7 4.8,8.5" fill="#DC2626" />
-            <polygon points="8,15 4.8,7.5 8,9 11.2,7.5" fill="#94A3B8" />
+            <polygon points="8,1 11.2,8.5 8,7 4.8,8.5" fill="#8B1E24" />
+            <polygon points="8,15 4.8,7.5 8,9 11.2,7.5" fill="#A8A29E" />
           </svg>
         </motion.button>
       </div>

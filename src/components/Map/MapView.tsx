@@ -200,12 +200,12 @@ function createRouteBadgeElement(route: RouteResult): HTMLDivElement {
     : `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`
 
   rootEl.innerHTML = `
-    <div style="background:${bgColor};" class="flex flex-col items-center rounded-xl border border-white/30 px-2.5 py-1 text-white shadow-lg">
-      <div class="flex items-center gap-1.5 text-xs leading-tight font-extrabold whitespace-nowrap">
+    <div style="background:${bgColor};" class="flex flex-col items-center rounded-md border border-white/30 px-2.5 py-1 text-white shadow-md">
+      <div class="flex items-center gap-1.5 text-xs leading-tight font-bold whitespace-nowrap">
         ${iconSvg}
         <span>${formatDuration(route.durationSeconds)}</span>
       </div>
-      <div class="text-[11px] leading-tight font-semibold text-white/90 whitespace-nowrap">
+      <div class="text-[11px] leading-tight font-medium text-white/90 whitespace-nowrap">
         ${formatDistance(route.distanceMeters)}
       </div>
     </div>
@@ -221,7 +221,7 @@ function createOriginMarkerElement(label: string): HTMLDivElement {
   const tagEl = document.createElement('div')
   tagEl.textContent = label
   tagEl.className =
-    'mb-1 max-w-[180px] truncate rounded-full border border-slate-900/15 bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 shadow-md'
+    'mb-1 max-w-[180px] truncate rounded-md border border-[#E2DDD5] bg-[#FAF8F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#1C1917] shadow-sm'
 
   const dotWrap = document.createElement('div')
   dotWrap.className = 'relative flex h-6 w-6 items-center justify-center'
@@ -254,10 +254,10 @@ function createMarkerEntry(
   rootEl.className =
     'heritage-marker-root group relative flex cursor-pointer flex-col items-center select-none'
 
-  // Tooltip nền đặc gọn nhẹ (không dùng backdrop-blur trên 21 marker để giữ mượt 60fps)
+  // Tooltip nền mực ấm gọn nhẹ theo phong cách bản in
   const tooltipEl = document.createElement('div')
   tooltipEl.className =
-    'pointer-events-none absolute bottom-full mb-2 flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/75 bg-slate-900/95 px-2.5 py-1 text-xs font-medium text-white shadow-md transition-all duration-150'
+    'pointer-events-none absolute bottom-full mb-2 flex items-center gap-1.5 whitespace-nowrap rounded-md border border-[#44403C] bg-[#1C1917] px-2.5 py-1 text-xs font-medium text-[#FAF8F5] shadow-sm transition-all duration-150'
 
   const tooltipName = document.createElement('span')
   tooltipName.textContent = location.name
@@ -266,7 +266,7 @@ function createMarkerEntry(
   if (isNational) {
     const starBadge = document.createElement('span')
     starBadge.textContent = '★'
-    starBadge.className = 'text-[11px] text-amber-300'
+    starBadge.className = 'text-[11px] text-[#D4A359]'
     tooltipEl.appendChild(starBadge)
   }
 
@@ -319,11 +319,11 @@ function createMarkerEntry(
   pinWrapEl.appendChild(pulseEl)
   pinWrapEl.appendChild(pinBtn)
 
-  // Ngôi sao vàng nhỏ tinh tế góc trên phải dành riêng cho di tích Cấp quốc gia
+  // Ngôi sao vàng đồng nhỏ tinh tế góc trên phải dành riêng cho di tích Cấp quốc gia
   if (isNational) {
     const nationalDot = document.createElement('span')
     nationalDot.className =
-      'pointer-events-none absolute -top-1 -right-1 z-20 flex h-[16px] w-[16px] items-center justify-center rounded-full border-[1.5px] border-white bg-amber-400 text-[9px] leading-none font-bold text-amber-950 shadow-xs'
+      'pointer-events-none absolute -top-1 -right-1 z-20 flex h-[16px] w-[16px] items-center justify-center rounded-full border-[1.5px] border-[#FAF8F5] bg-[#9A6B2F] text-[9px] leading-none font-bold text-[#FAF8F5] shadow-2xs'
     nationalDot.textContent = '★'
     pinWrapEl.appendChild(nationalDot)
   }

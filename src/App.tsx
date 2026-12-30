@@ -102,6 +102,8 @@ export default function App() {
   const [baseMap, setBaseMap] = useState<BaseMapType>('street')
   const [isTilted, setIsTilted] = useState(true)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
+  const [isLocatingUser, setIsLocatingUser] = useState(false)
 
   // Trạng thái nháp tọa độ (chỉ dùng khi ?edit=1)
   const [coordDrafts, setCoordDrafts] = useState<CoordinateDraftMap>(() =>
@@ -341,6 +343,39 @@ export default function App() {
     })
   }, [routeDestination, selectedLocation])
 
+  const requestUserLocation = useCallback(
+    (onSuccess?: (coords: { lat: number; lng: number }) => void, onError?: () => void) => {
+      if (!navigator.geolocation) {
+        showToast('Trình duyệt không hỗ trợ lấy vị trí GPS.')
+        onError?.()
+        return
+      }
+      setIsLocatingUser(true)
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const coords = {
+            lat: roundCoordinate(position.coords.latitude),
+            lng: roundCoordinate(position.coords.longitude),
+          }
+          setIsLocatingUser(false)
+          setUserLocation(coords)
+          onSuccess?.(coords)
+        },
+        (error) => {
+          setIsLocatingUser(false)
+          if (error.code === error.PERMISSION_DENIED) {
+            showToast('Bạn đã từ chối quyền truy cập vị trí GPS.')
+          } else {
+            showToast('Không thể xác định vị trí GPS lúc này. Vui lòng thử lại.')
+          }
+          onError?.()
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      )
+    },
+    [showToast]
+  )
+
   const handleUseCurrentLocationAsOrigin = useCallback(() => {
     if (!navigator.geolocation) {
       showToast('Trình duyệt không hỗ trợ lấy vị trí GPS.')
@@ -350,11 +385,14 @@ export default function App() {
     setIsLocatingOrigin(true)
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        const lat = roundCoordinate(position.coords.latitude)
+        const lng = roundCoordinate(position.coords.longitude)
         setIsLocatingOrigin(false)
+        setUserLocation({ lat, lng })
         setRouteOrigin({
           label: 'Vị trí của bạn',
-          lat: roundCoordinate(position.coords.latitude),
-          lng: roundCoordinate(position.coords.longitude),
+          lat,
+          lng,
           kind: 'gps',
         })
       },
@@ -497,7 +535,7 @@ export default function App() {
   }, [filteredLocations, currentFilteredIndex])
 
   return (
-    <main className="relative h-[100dvh] w-screen overflow-hidden bg-slate-100">
+    <main className="relative h-[100dvh] w-screen overflow-hidden bg-[#F1ECE4]">
       {/* Bản đồ nền tương tác tràn màn hình */}
       <MapView
         ref={mapViewRef}
@@ -544,6 +582,9 @@ export default function App() {
             totalCount={locationsFull.length}
             selectedLocationId={selectedLocationId}
             isListOpen={isListOpen}
+            userLocation={userLocation}
+            isLocatingUser={isLocatingUser}
+            onRequestUserLocation={requestUserLocation}
             onCategoryChange={setSelectedCategory}
             onNationalOnlyChange={setNationalOnly}
             onResetOverview={handleResetOverview}
@@ -602,9 +643,9 @@ export default function App() {
 
           <LocationDrawer
             location={selectedLocation}
-            currentIndex={currentFilteredIndex}
             totalFiltered={filteredLocations.length}
             isFavorite={selectedLocation ? favoriteIdSet.has(selectedLocation.id) : false}
+            userLocation={userLocation}
             onToggleFavorite={handleToggleFavorite}
             onStartRoute={handleStartRouteToLocation}
             onClose={() => setSelectedLocationId(null)}
@@ -655,7 +696,7 @@ export default function App() {
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.2 }}
             role="status"
-            className="pointer-events-none fixed bottom-16 left-1/2 z-40 -translate-x-1/2 rounded-full border border-slate-700/80 bg-slate-900/90 px-4 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md"
+            className="pointer-events-none fixed bottom-16 left-1/2 z-40 -translate-x-1/2 rounded-md border border-[#44403C] bg-[#1C1917] px-4 py-2 text-xs font-medium text-[#FAF8F5] shadow-[0_4px_16px_rgba(28,25,23,0.22)]"
           >
             {toastMessage}
           </motion.div>
