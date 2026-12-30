@@ -494,18 +494,25 @@ export const SearchFilterBar = memo(function SearchFilterBar({
         isSearchOpen || isNearestOpen ? 'z-40 sm:z-20' : 'z-20',
       ].join(' ')}
     >
-      {/* Mobile & tablet nhỏ (< md): thẻ thương hiệu gọn nằm bên trái cụm nút góc trên phải */}
+      {/* Mobile & tablet nhỏ (< md): thẻ thương hiệu gọn kèm logo nằm bên trái cụm nút góc trên phải */}
       <button
         type="button"
         onClick={onResetOverview}
         title="Về toàn cảnh bản đồ xã Gò Nổi"
-        className="pointer-events-auto flex w-fit max-w-[calc(100%-138px)] cursor-pointer flex-col rounded-md border border-[#E2DDD5] border-l-[3px] border-l-[#8B1E24] bg-[#FAF8F5] px-2.5 py-1.5 text-left shadow-[0_2px_10px_rgba(28,25,23,0.08)] md:hidden"
+        className="pointer-events-auto flex w-fit max-w-[calc(100%-138px)] cursor-pointer items-center gap-2 rounded-md border border-[#E2DDD5] border-l-[3px] border-l-[#8B1E24] bg-[#FAF8F5] py-1 pr-2.5 pl-1.5 text-left shadow-[0_2px_10px_rgba(28,25,23,0.08)] md:hidden"
       >
-        <span className="truncate font-serif text-[13.5px] leading-tight font-bold text-[#1C1917]">
-          Bản đồ số Địa chỉ đỏ
-        </span>
-        <span className="mt-0.5 truncate text-[9px] leading-none font-medium tracking-[0.12em] text-[#57534E] uppercase">
-          Xã Gò Nổi · TP. Đà Nẵng
+        <img
+          src="/logo.png"
+          alt="Logo Bản đồ số Địa chỉ đỏ Xã Gò Nổi"
+          className="h-8 w-8 shrink-0 object-contain"
+        />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-serif text-[13px] leading-tight font-bold text-[#1C1917]">
+            Bản đồ số Địa chỉ đỏ
+          </span>
+          <span className="mt-0.5 truncate text-[9px] leading-none font-medium tracking-[0.11em] text-[#57534E] uppercase">
+            Xã Gò Nổi · TP. Đà Nẵng
+          </span>
         </span>
       </button>
 
@@ -514,26 +521,33 @@ export const SearchFilterBar = memo(function SearchFilterBar({
         <div
           ref={searchRootRef}
           className={[
-            'heritage-u027 pointer-events-auto min-w-0 flex-1 md:max-w-[530px]',
+            'heritage-u027 pointer-events-auto min-w-0 flex-1 md:max-w-[566px]',
             isSearchOpen ? 'is-open' : '',
           ].join(' ')}
         >
           <div className="heritage-u027-bar">
-            {/* Nhãn thương hiệu trên Desktop >= md */}
+            {/* Nhãn thương hiệu kèm logo trên Desktop >= md */}
             <button
               type="button"
               onClick={onResetOverview}
               tabIndex={isSearchOpen ? -1 : 0}
               title="Về toàn cảnh bản đồ xã Gò Nổi"
-              className="heritage-u027-brand hidden max-w-[195px] cursor-pointer flex-col border-l-[3px] border-l-[#8B1E24] pl-2.5 text-left md:flex lg:max-w-[215px]"
+              className="heritage-u027-brand hidden max-w-[235px] cursor-pointer items-center gap-2 text-left md:flex lg:max-w-[252px]"
             >
-            <span className="truncate font-serif text-[15px] leading-tight font-bold tracking-tight text-[#1C1917]">
-              Bản đồ số Địa chỉ đỏ
-            </span>
-            <span className="mt-0.5 truncate text-[10px] leading-none font-medium tracking-[0.12em] text-[#57534E] uppercase">
-              Xã Gò Nổi · TP. Đà Nẵng
-            </span>
-          </button>
+              <img
+                src="/logo.png"
+                alt="Logo Bản đồ số Địa chỉ đỏ Xã Gò Nổi"
+                className="h-9 w-9 shrink-0 object-contain"
+              />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-serif text-[14.5px] leading-tight font-bold tracking-tight text-[#1C1917]">
+                  Bản đồ số Địa chỉ đỏ
+                </span>
+                <span className="mt-0.5 truncate text-[10px] leading-none font-medium tracking-[0.11em] text-[#57534E] uppercase">
+                  Xã Gò Nổi · TP. Đà Nẵng
+                </span>
+              </span>
+            </button>
 
           {/* Nút điều hướng nhanh (Danh mục & Toàn cảnh) — ẩn mượt khi bung tìm kiếm */}
           <nav className="heritage-u027-nav" aria-label="Điều hướng nhanh">

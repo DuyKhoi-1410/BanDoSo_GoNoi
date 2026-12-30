@@ -185,7 +185,7 @@ select {
   }
 }
 
-@media (min-width: 768px) and (max-width: 960px) {
+@media (min-width: 768px) and (max-width: 1024px) {
   .heritage-u027-nav {
     right: 158px;
   }
@@ -230,7 +230,7 @@ select {
   }
 }
 
-@media (min-width: 768px) and (max-width: 960px) {
+@media (min-width: 768px) and (max-width: 1024px) {
   .heritage-u027-field {
     width: 144px;
   }
